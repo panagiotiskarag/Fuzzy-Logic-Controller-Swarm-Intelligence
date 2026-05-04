@@ -1,0 +1,110 @@
+
+"""
+A EROTIMA 
+Fuzzy logic controller με βαση την ταχυτητα και το υψος 
+
+"""
+#συνάρτηση fuzzy υπολογισμού χαμηλής τιμής,x πραγματικη τιμη,α κατω οριο,β πανω οριο
+def low(x, a, b):
+    if x <= a:
+        return 1   #αν η τιμη πολυ μικρη ειναι χαμηλο
+    elif a < x < b:
+        return (b - x) / (b - a) #όσο αυξάνεται το x, τόσο λιγότερο “χαμηλό
+    else:
+        return 0 # οχι χαμηλη 
+
+#συνάρτηση  fuzzy υπολογισμού υψηλής τιμής
+def high(x, a, b):
+    if x <= a:
+        return 0 #οχι υψηλη 
+    elif a < x < b:
+        return (x - a) / (b - a) 
+    else:
+        return 1 #υψηλο 
+
+# είσοδοι 
+speed = float(input("Δώσε ταχύτητα (0-900): "))
+altitude = float(input("Δώσε ύψος (0-30000): "))
+
+#υπολογισμός ταχύτητας
+low_speed = low(speed, 300, 600)
+high_speed = high(speed, 400, 700)
+#υπολογισμός ύψους ποσο χαμηλο  υψηλο ειναι 
+low_altitude = low(altitude, 8000, 15000)
+high_altitude = high(altitude, 15000, 25000)
+
+#fuzzy κανονες
+#min = logiko kai 
+rule_reduce = min(low_altitude, high_speed) #ύψος είναι χαμηλό ΚΑΙ η ταχύτητα είναι υψηλή → μείωσε ταχύτητα
+rule_increase = min(high_altitude, low_speed) #ύψος είναι υψηλό ΚΑΙ η ταχύτητα είναι χαμηλή → αύξησε ταχύτητα
+
+#απόφαση
+if rule_reduce > rule_increase:
+    decision = "Μείωσε ταχύτητα"
+elif rule_increase > rule_reduce:
+    decision = "Αύξησε ταχύτητα"
+else:
+    decision = "Κράτα σταθερή ταχύτητα"
+
+print("\nΑπόφαση fuzzy controller:", decision)
+
+
+
+
+"""
+b EROTIMA 
+swarm
+προβλημα σακιδίου 
+"""
+
+import random
+
+items = int(input("Δώσε αριθμό αντικειμένων: "))
+w = [] #βάρος αντικειμένων
+v = [] #αξία αντικειμένων
+
+for i in range(items):
+    w.append(float(input(f"Βάρος αντικειμένου {i+1}: ")))
+    v.append(float(input(f"Αξία αντικειμένου {i+1}: ")))
+
+capacity = float(input("Δώσε χωρητικότητα σακιδίου: "))
+m = int(input("Δώσε αριθμό agents: ")) #agents που συμμετεχουν 
+loops = int(input("Δώσε αριθμό επαναλήψεων: ")) #ποσες φορες επαναλαμβανεται
+
+#υπολογισμός καλύτερης λύσης,αν μια λυση είναι εγκυρη, ποσο καλη είναι 
+def fit(solution):
+    total_weight = 0
+    total_value = 0
+
+    for i in range(items):    #αν επιλεχτεί προσθετει βαρος και αξια 
+        if solution[i] == 1:
+            total_weight += w[i]
+            total_value += v[i]
+#βρίσκει άκυρη ή έγκυρη λύση 
+    if total_weight > capacity:
+        return 0   #η λυση απορρίπτεται 
+    return total_value  
+
+bestchoice = [0] * items   #μηδενιζει μεταβλητες 
+bestvalue = 0
+
+#βρόχος swarm 
+for _ in range(loops):
+    for _ in range(m):
+        t = bestchoice.copy()
+
+        index = random.randint(0, items - 1)
+        t[index] = 1 - t[index]
+
+        value = fit(t)  #αν λυση είναι εγκυρη,καλη 
+
+        if value > bestvalue: #αν είναι καλυτερη γινεται νεα λυση
+            bestvalue = value
+            bestchoice = t
+
+print("\nΚαλύτερη επιλογή αντικειμένων:")
+print(bestchoice)
+print("Συνολική αξία:", bestvalue)
+print("Συνολικό βάρος:",sum(w[i] for i in range(items) if bestchoice[i] == 1) #υπολογίζει συνολικό βάρος 
+)
+
